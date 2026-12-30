@@ -84,7 +84,7 @@ def main() -> int:
     parser.add_argument("--manifest", required=True)
     parser.add_argument("--output-dir", required=True)
     parser.add_argument("--output-manifest", required=True)
-    parser.add_argument("--esm-model", default="models/esm2_t6_8M_UR50D.pt")
+    parser.add_argument("--esm-model", default="models/esm2_t30_150M_UR50D.pt")
     parser.add_argument("--device", default="cuda")
     parser.add_argument("--embedding-mode", choices=["esm2", "onehot"], default="esm2")
     parser.add_argument("--contact-cutoff", type=float, default=8.0)

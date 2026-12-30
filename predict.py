@@ -10,6 +10,7 @@ from torch.utils.data import DataLoader
 from tqdm import tqdm
 
 from pepgeosite.dataset import CachedComplexDataset, collate_complexes
+from pepgeosite.checkpoint import prepare_checkpoint
 from pepgeosite.model import PepGeoSite
 from train import move_batch
 
@@ -18,27 +19,31 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         description="Run residue-level PepGeoSite inference on a cached manifest."
     )
-    parser.add_argument("--checkpoint", required=True, help="Full best.pt checkpoint.")
+    parser.add_argument("--checkpoint", default="weights/pepgeosite.pt", help="Released inference checkpoint or a training best.pt.")
     parser.add_argument("--manifest", required=True, help="CSV produced by preprocess.py.")
     parser.add_argument("--output", required=True, help="Output residue-level CSV.")
     parser.add_argument("--threshold", type=float, help="Override checkpoint threshold.")
     parser.add_argument("--batch-size", type=int, default=8)
     parser.add_argument("--num-workers", type=int, default=4)
+    parser.add_argument("--device", choices=["cpu", "cuda"], help="Override checkpoint device.")
     args = parser.parse_args()
 
-    checkpoint = torch.load(args.checkpoint, map_location="cpu", weights_only=False)
+    checkpoint_path = prepare_checkpoint(args.checkpoint)
+    checkpoint = torch.load(checkpoint_path, map_location="cpu", weights_only=False)
     if "model" not in checkpoint or "config" not in checkpoint:
-        raise ValueError("Expected a full best.pt checkpoint containing model and config.")
+        raise ValueError("Expected a checkpoint containing model and config.")
 
     config = checkpoint["config"]
     threshold = args.threshold
     if threshold is None:
-        threshold = checkpoint.get("metrics", {}).get("threshold")
+        threshold = checkpoint.get("threshold", checkpoint.get("metrics", {}).get("threshold"))
     if threshold is None:
         raise ValueError("Checkpoint has no validation threshold; pass --threshold explicitly.")
     threshold = float(threshold)
+    if not 0.0 <= threshold <= 1.0:
+        raise ValueError("Threshold must be between 0 and 1.")
 
-    configured_device = config.get("device", "cuda")
+    configured_device = args.device or config.get("device", "cuda")
     device = torch.device(configured_device if torch.cuda.is_available() else "cpu")
     model = PepGeoSite(
         esm_dim=config["data"]["esm_dim"],

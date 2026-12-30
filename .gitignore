@@ -24,3 +24,13 @@ vendor/
 *.pid
 *.status
 *.failed.csv
+
+# Release parts are tracked; the reconstructed .pt remains local.
+experiments/
+benchmarks/
+predictions/
+*.ipynb
+.env
+.env.*
+*.pem
+*.key
